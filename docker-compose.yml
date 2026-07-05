@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  neuroguard-ai:
+    container_name: neuroguard-surveillance-soc
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8420:80"
+    restart: unless-stopped

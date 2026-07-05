@@ -54,24 +54,60 @@ The application operates as a static Single Page Application (SPA). Webcam media
 
 ---
 
-## 🐳 DOCKER DEPLOYMENT GUIDE
+## � PROJECT STRUCTURE
 
-NeuroGuard AI is fully containerized using a lightweight Nginx web server. You can build and run the application in seconds.
-
-### 1. Build the Docker Image
-Navigate to the root directory containing the `Dockerfile` and run:
-```bash
-docker build -t neuroguard-ai .
+```
+neuroguard-ai-motion-detector/
+│
+├── src/
+│   ├── css/
+│   │   └── style.css            # Custom CSS & premium micro-animations
+│   ├── js/
+│   │   ├── app.js               # Main exam monitoring controls & tracking logic
+│   │   └── tests.js             # Testing suite assertions script
+│   ├── assets/                  # Media details and overlays
+│   ├── models/                  # Offline neural model hooks
+│   ├── components/              # UI components
+│   ├── index.html               # Main SOC dashboard
+│   └── test-suite.html          # Automated unit testing suite
+│
+├── docs/                        # Screenshots & architecture details
+│
+├── docker/
+│   ├── nginx.conf               # Custom Nginx server configuration
+│   └── Dockerfile               # Production Nginx dockerfile
+│
+├── .gitignore
+├── LICENSE                      # MIT license file
+├── README.md                    # System documentation
+└── docker-compose.yml           # Multi-container orchestration configurations
 ```
 
-### 2. Run the Container
-Spin up the container and map it to your preferred local port (e.g., `8420`):
+---
+
+## �🐳 DOCKER DEPLOYMENT GUIDE
+
+NeuroGuard AI is fully containerized using a lightweight Nginx web server config. You can run and manage the container using Docker Compose.
+
+### 1. Build and Run via Docker Compose
+Navigate to the root directory containing `docker-compose.yml` and run:
 ```bash
+docker-compose up -d --build
+```
+This builds the image from `docker/Dockerfile` and spins up the Nginx server on port `8420`.
+
+### 2. Manual Docker Build & Run (Alternative)
+If you prefer building manually without compose:
+```bash
+# Build
+docker build -f docker/Dockerfile -t neuroguard-ai .
+
+# Run
 docker run -d -p 8420:80 --name proctor-dashboard neuroguard-ai
 ```
 
 ### 3. Open the Console
-Navigate to [http://localhost:8420](http://localhost:8420) in your web browser.
+Navigate to [http://localhost:8420](http://localhost:8420) in your web browser. To run tests, go to [http://localhost:8420/test-suite.html](http://localhost:8420/test-suite.html).
 
 ---
 
@@ -125,6 +161,6 @@ To host local proctoring pipelines on integrated laptop processors while maintai
 We have integrated an automated, client-side, developer test harness (**`test-suite.html`**). This checks framework dependencies, model load states, canvas differencing math, proctor rule thresholds, and log compilation.
 
 To run tests:
-1. Start the HTTP server or run via the docker container.
+1. Start the HTTP server, docker container, or docker compose.
 2. Open **`http://localhost:8420/test-suite.html`** in Chrome or Edge.
 3. Click **"Run Automated Test Suite"**.

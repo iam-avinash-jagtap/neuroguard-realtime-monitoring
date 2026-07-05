@@ -1,5 +1,5 @@
 /**
- * AegisProctor - Automated Client-Side Verification Tests
+ * NeuroGuard AI - Automated Client-Side Verification Tests
  */
 
 const logsContainer = document.getElementById('console-logs');
