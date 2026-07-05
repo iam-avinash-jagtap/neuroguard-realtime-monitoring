@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroGuard AI - Advanced AI Exam Monitoring Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS (optional - using vanilla CSS for premium styling layout but good for SVG icon utility) -->
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- TensorFlow.js and Models -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="logo-text">
+                    <h1>NeuroGuard AI</h1>
+                    <span>AI INTEGRITY SUITE</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="active"><i class="fa-solid fa-desktop"></i> Monitoring console</a>
+                <a href="#" id="btn-show-report"><i class="fa-solid fa-file-invoice"></i> Session Report</a>
+                <a href="#" id="btn-toggle-setup"><i class="fa-solid fa-sliders"></i> System Settings</a>
+            </nav>
+
+            <div class="system-status-badge">
+                <span class="pulse-dot green"></span>
+                <span class="status-lbl">AI Models Online</span>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-workspace">
+            <!-- Top Dashboard Header -->
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <span class="session-tag">LIVE PROCTORING SESSION</span>
+                    <h2>Secure Certification Examination</h2>
+                    <p class="exam-title-sub">Subject: Advanced Systems Architecture Certificate (ASA-802)</p>
+                </div>
+
+                <div class="header-right">
+                    <div class="timer-card">
+                        <i class="fa-regular fa-clock text-accent"></i>
+                        <div>
+                            <span class="timer-lbl">EXAM ELAPSED TIME</span>
+                            <span id="exam-timer" class="timer-val">00:00:00</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-secondary" id="btn-calibrate">
+                        <i class="fa-solid fa-arrows-to-eye"></i> Calibrate Frame
+                    </button>
+
+                    <button class="btn btn-primary" id="btn-end-exam">
+                        <i class="fa-solid fa-circle-stop"></i> Terminate Exam
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Content Grid -->
+            <div class="dashboard-grid">
+
+                <!-- Left Column: Video Feeds and Config (7 Span) -->
+                <div class="grid-col-left">
+
+                    <!-- Webcam Feed Card -->
+                    <div class="card feed-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-video red-glow-icon"></i>
+                                <h3>Candidate Primary Video Feed</h3>
+                            </div>
+                            <div class="feed-resolution">
+                                <span class="res-tag">720p HD</span>
+                                <span id="feed-fps" class="fps-tag">-- FPS</span>
+                            </div>
+                        </div>
+
+                        <div class="viewfinder-container">
+                            <!-- Real webcam video element -->
+                            <video id="webcam" autoplay playsinline muted></video>
+
+                            <!-- Bounding box and mask overlay canvas -->
+                            <canvas id="canvas-overlay"></canvas>
+
+                            <!-- Low visibility warning banner -->
+                            <div id="obstruct-overlay" class="sensor-overlay hidden">
+                                <div class="overlay-content">
+                                    <i class="fa-solid fa-eye-slash animate-bounce"></i>
+                                    <h3>Camera Obstructed or Low Light</h3>
+                                    <p>Please ensure your environment is well lit and camera lens is uncovered.</p>
+                                </div>
+                            </div>
+
+                            <!-- Webcam Connection Missing -->
+                            <div id="no-camera-overlay" class="sensor-overlay">
+                                <div class="overlay-content">
+                                    <i class="fa-solid fa-video-slash"></i>
+                                    <h3>No Camera Feed Active</h3>
+                                    <p>Please grant webcam permissions or initiate the stream to begin proctoring.</p>
+                                    <button class="btn btn-primary btn-sm" id="btn-request-cam">
+                                        <i class="fa-solid fa-camera"></i> Grant Access
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Screen Status HUD Overlay -->
+                            <div class="hud-overlay">
+                                <div class="hud-item tracking-status">
+                                    <span class="hud-lbl">PROCTOR STATE</span>
+                                    <span id="proctor-state" class="state-badge state-safe">
+                                        <span class="badge-dot"></span> SECURE
+                                    </span>
+                                </div>
+                                <div class="hud-item">
+                                    <span class="hud-lbl">FACE COUNT</span>
+                                    <span id="hud-face-count" class="hud-val">0</span>
+                                </div>
+                                <div class="hud-item">
+                                    <span class="hud-lbl">DYNAMICS</span>
+                                    <span id="hud-motion-level" class="hud-val">0%</span>
+                                </div>
+                                <div class="hud-item">
+                                    <span class="hud-lbl">AMBIENT AUDIO</span>
+                                    <span id="hud-audio-level" class="hud-val">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Parameters Readout (Advanced Telemetry Panel) -->
+                        <div class="parameters-deck">
+                            <!-- Widget 1: Candidate Confidence -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-candidate-conf" class="radial-fill blue-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-candidate-conf" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Candidate Conf</span>
+                                    <canvas id="spark-candidate-conf" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 2: Face Detection Confidence -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-face-conf" class="radial-fill blue-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-face-conf" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Face Conf</span>
+                                    <canvas id="spark-face-conf" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 3: Motion Intensity -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-motion-int" class="radial-fill green-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-motion-int" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Motion Intensity</span>
+                                    <canvas id="spark-motion-int" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 4: Room Integrity Score -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-room-integrity" class="radial-fill green-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-room-integrity" class="radial-val">100%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Room Integrity</span>
+                                    <canvas id="spark-room-integrity" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 5: Eye Contact Score -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-eye-contact" class="radial-fill blue-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-eye-contact" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Eye Contact</span>
+                                    <canvas id="spark-eye-contact" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 6: Ambient Noise -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-ambient-noise" class="radial-fill audio-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-ambient-noise" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Ambient Noise</span>
+                                    <canvas id="spark-ambient-noise" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 7: Lighting Quality -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-lighting-quality" class="radial-fill blue-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-lighting-quality" class="radial-val">0%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Lighting Quality</span>
+                                    <canvas id="spark-lighting-quality" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Widget 8: Camera Stability -->
+                            <div class="telemetry-widget">
+                                <div class="widget-radial">
+                                    <svg viewBox="0 0 36 36" class="radial-svg">
+                                        <path class="radial-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="radial-path-cam-stability" class="radial-fill green-gradient"
+                                            stroke-dasharray="0, 100"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="widget-val-cam-stability" class="radial-val">100%</span>
+                                </div>
+                                <div class="widget-info">
+                                    <span class="widget-label">Cam Stability</span>
+                                    <canvas id="spark-cam-stability" class="widget-sparkline" width="60"
+                                        height="20"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Status metrics and Timelines (5 Span) -->
+                <div class="grid-col-right">
+
+                    <!-- Integrity Gauge Panel -->
+                    <div class="card audit-card">
+                        <div class="audit-header">
+                            <div>
+                                <h3>Integrity Audit Status</h3>
+                                <p class="subtext">Real-time room reliability evaluation</p>
+                            </div>
+                            <div class="integrity-percentage">
+                                <span id="score-val">100%</span>
+                                <span class="score-lbl">Score</span>
+                            </div>
+                        </div>
+
+                        <div class="alert-grid text-small-boxes">
+                            <div class="alert-box">
+                                <span class="alert-num" id="cnt-person">0</span>
+                                <span class="alert-lbl">Person Count</span>
+                            </div>
+                            <div class="alert-box">
+                                <span class="alert-num" id="cnt-motion">0</span>
+                                <span class="alert-lbl">Motion Flags</span>
+                            </div>
+                            <div class="alert-box">
+                                <span class="alert-num" id="cnt-audio">0</span>
+                                <span class="alert-lbl">Audio Spikes</span>
+                            </div>
+                            <div class="alert-box">
+                                <span class="alert-num" id="cnt-absent">0</span>
+                                <span class="alert-lbl">Absences</span>
+                            </div>
+                            <div class="alert-box">
+                                <span class="alert-num" id="cnt-obstruction">0</span>
+                                <span class="alert-lbl">Obstructions</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Candidate Identification details -->
+                    <div class="card details-card">
+                        <div class="candidate-profile">
+                            <div class="profile-avatar">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </div>
+                            <div class="profile-info">
+                                <h4>Jane Doe</h4>
+                                <p>Candidate ID: <span>AS-2026-9908F</span></p>
+                                <p>Host Machine Name: <span>XPS-15-DESKTOP</span></p>
+                            </div>
+                            <div class="divider"></div>
+                            <div class="model-loads">
+                                <div>
+                                    <span class="model-tag">BlazeFace (Face)</span>
+                                    <i id="indicator-blazeface"
+                                        class="fa-solid fa-circle-notch fa-spin model-loading"></i>
+                                </div>
+                                <div>
+                                    <span class="model-tag">COCO-SSD (Objects)</span>
+                                    <i id="indicator-cocossd"
+                                        class="fa-solid fa-circle-notch fa-spin model-loading"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Automated Investigation Panel -->
+                    <div class="card evidence-card investigation-panel">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-folder-open text-cyan"></i>
+                                <h3>Automated Investigation Panel</h3>
+                            </div>
+                            <span class="evidence-count" id="evidence-counter">0 incidents</span>
+                        </div>
+
+                        <div class="investigation-grid" id="evidence-gallery">
+                            <div class="empty-state" id="evidence-empty-state">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <p>No security anomalies recorded. Incident reports will appear here in real-time as
+                                    warnings are raised.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Bottom Section: Live Event timeline -->
+                <div class="card timeline-card cyber-timeline-section">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-list-timeline text-indigo"></i>
+                            <h3>Live System Event log</h3>
+                        </div>
+                        <button class="btn-clear-logs" id="btn-clear-logs">Clear</button>
+                    </div>
+
+                    <div class="timeline-container" id="timeline-container">
+                        <div class="timeline-empty" id="timeline-empty-state">
+                            <i class="fa-solid fa-clipboard-check text-green"></i>
+                            <p>Proctor system started. Waiting for telemetry...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Modal Drawer -->
+            <div id="settings-drawer" class="drawer hidden">
+                <div class="drawer-content">
+                    <div class="drawer-header">
+                        <h3><i class="fa-solid fa-sliders"></i> Sensitivity & Model Tuning</h3>
+                        <button class="btn-close" id="btn-close-settings">&times;</button>
+                    </div>
+
+                    <div class="drawer-body">
+                        <div class="setting-group">
+                            <label for="slider-motion-thresh">Excessive Motion Sensitivity (%)</label>
+                            <input type="range" id="slider-motion-thresh" min="5" max="50" value="12">
+                            <div class="range-info">
+                                <span>High Sensitivity (5%)</span>
+                                <span id="lbl-motion-thresh">12%</span>
+                            </div>
+                            <p class="setting-desc">Percentage of pixel difference required to trigger motion flags.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label for="slider-absent-thresh">Maximum Absent Margin (Seconds)</label>
+                            <input type="range" id="slider-absent-thresh" min="2" max="15" value="5">
+                            <div class="range-info">
+                                <span>Strict (2s)</span>
+                                <span id="lbl-absent-thresh">5s</span>
+                            </div>
+                            <p class="setting-desc">Consecutive seconds candidate's face can be absent before creating a
+                                critical infraction.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label for="slider-audio-thresh">Room Volume Level Limit (%)</label>
+                            <input type="range" id="slider-audio-thresh" min="10" max="90" value="40">
+                            <div class="range-info">
+                                <span>Strict (10%)</span>
+                                <span id="lbl-audio-thresh">40%</span>
+                            </div>
+                            <p class="setting-desc">Spike volume percentage beyond which room sound profile triggers
+                                logs.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label for="slider-lume-thresh">Darkness Obstruct Threshold (0-255)</label>
+                            <input type="range" id="slider-lume-thresh" min="5" max="50" value="15">
+                            <div class="range-info">
+                                <span>Total Darkness (5)</span>
+                                <span id="lbl-lume-thresh">15</span>
+                            </div>
+                            <p class="setting-desc">Luminance average value beneath which the camera is flagged as
+                                obstructed/low light.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label for="select-ai-frequency">Neural Feed Frequency (Frame Interleaving)</label>
+                            <select id="select-ai-frequency">
+                                <option value="2">High Sync (Every 2nd Frame)</option>
+                                <option value="4" selected>Moderate Sync (Every 4th Frame)</option>
+                                <option value="8">Performance Mode (Every 8th Frame)</option>
+                            </select>
+                            <p class="setting-desc">Balancing CPU/WebGL thread utilization with evaluation frequency.
+                            </p>
+                        </div>
+
+                        <div class="setting-group shadow-adjust shadow-adjust-divider">
+                            <label class="toggle-container">
+                                <input type="checkbox" id="check-bbox" checked>
+                                <span class="toggle-slider"></span>
+                                Draw Bounding Box overlays
+                            </label>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="toggle-container">
+                                <input type="checkbox" id="check-simulate">
+                                <span class="toggle-slider"></span>
+                                Run Proctor Simulation Mode
+                            </label>
+                            <p class="setting-desc" style="margin-top: 6px;">Simulates testing incidents in case webcam
+                                permission/hardware is absent for evaluation.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Modal overlay -->
+            <div id="report-modal" class="modal hidden">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <i class="fa-solid fa-file-shield"></i>
+                                <h3>Integrity Verification Report</h3>
+                            </div>
+                            <button id="btn-close-modal" class="btn-close">&times;</button>
+                        </div>
+                        <div class="modal-body" id="printable-report">
+                            <div class="report-main-header">
+                                <div class="report-meta">
+                                    <h2>Jane Doe</h2>
+                                    <p>Candidate Identification: <span>AS-2026-9908F</span></p>
+                                    <p>Exam Name: <span>ASA-802 - Advanced Systems Architecture Certificate</span></p>
+                                    <p>Session Time: <span id="report-timestamp">July 5th, 2026</span></p>
+                                </div>
+                                <div class="report-grade">
+                                    <div class="grade-circle" id="report-final-score-border">
+                                        <div class="grade-score" id="report-final-score">100%</div>
+                                        <span>INTEGRITY</span>
+                                    </div>
+                                    <span class="report-badge" id="report-verdict-badge">VERIFIED</span>
+                                </div>
+                            </div>
+
+                            <hr class="report-divider">
+
+                            <div class="report-stats">
+                                <div class="stat-card">
+                                    <h4>Final Score</h4>
+                                    <p id="report-stat-score">100</p>
+                                    <span>Scale range: 0-100</span>
+                                </div>
+                                <div class="stat-card">
+                                    <h4>Violation Events</h4>
+                                    <p id="report-stat-violations">0</p>
+                                    <span>High confidence flags</span>
+                                </div>
+                                <div class="stat-card">
+                                    <h4>Time Monitored</h4>
+                                    <p id="report-stat-time">00:00:00</p>
+                                    <span>Webcam connection hours</span>
+                                </div>
+                            </div>
+
+                            <div class="report-section">
+                                <h3 class="section-title">Incident Log Timeline</h3>
+                                <table class="report-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Trigger Event</th>
+                                            <th>Severity</th>
+                                            <th>Confidence</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-table-body">
+                                        <tr>
+                                            <td colspan="5" class="td-empty">No anomalies recorded during proctored
+                                                exam.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="report-section">
+                                <h3 class="section-title">Visual Evidence Gallery</h3>
+                                <div class="report-gallery" id="report-gallery-body">
+                                    <p class="td-empty">No violation visual frames captured.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" id="btn-close-modal-footer">Close View</button>
+                            <button class="btn btn-primary" id="btn-print-report">
+                                <i class="fa-solid fa-print"></i> Export / Print Document
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image preview Modal -->
+            <div id="preview-modal" class="modal hidden small-modal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 id="preview-title">Visual Evidence Preview</h3>
+                            <button id="btn-close-preview" class="btn-close">&times;</button>
+                        </div>
+                        <div class="modal-body" style="text-align: center;">
+                            <img id="preview-image" src="" alt="Evidence Close-up" class="evidence-full-preview">
+                            <p id="preview-desc"
+                                style="margin-top: 12px; color: #94a3b8; font-size: 0.9rem; text-align: left;"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Link App Controller JS logic -->
+    <script src="app.js"></script>
+</body>
+
+</html>
